@@ -5,6 +5,38 @@ authoritative record of exact code changes; this file explains intent,
 validation, constraints, and next steps without including private reasoning or
 user data.
 
+## 2026-12-12 - Picked back up: duplicate detection fixed
+
+**Goal**
+
+Resume the project after a pause and make the README's duplicate-detection
+claim true.
+
+**Found**
+
+- SQLite mode stored the content hash but never checked it: the same file
+  ingested twice produced two records and two raw copies.
+- PostgreSQL mode enforced `UNIQUE (collection_id, content_hash)`, but the CLI
+  crashed on the constraint and had already copied the file into `data/raw/`.
+
+**Implemented**
+
+- `DocumentIngestor.fingerprint()` hashes a source without copying it.
+- `find_by_hash()` on both catalogs; the PostgreSQL lookup is scoped to the
+  collection, matching the schema's rule.
+- The CLI checks before ingesting and reports the existing document instead.
+
+**Validated**
+
+- 25 tests pass; 4 of the 5 new tests fail without the fix.
+- PostgreSQL path run against a real pgvector container: first ingest stored,
+  second reported, one record, one raw file.
+
+**Also**
+
+- `AGENTS.md` and `graphify-out/` moved to `docs/archive/ai-build-process/`
+  until they are revisited.
+
 ## 2026-09-02 - Native document selection for local ingestion
 
 **Goal**

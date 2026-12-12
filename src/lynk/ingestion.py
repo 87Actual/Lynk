@@ -101,6 +101,15 @@ class DocumentIngestor:
             return PypdfExtractor().extract(source), "application/pdf"
         return (ExtractedPage(number=1, text=source.read_text(encoding="utf-8")),), "text/plain"
 
+    @classmethod
+    def fingerprint(cls, source: Path) -> str:
+        """Return the SHA-256 of a source file without copying or extracting it.
+
+        Callers use this to check for an existing copy before ingesting, so a
+        duplicate never leaves an orphaned file in local storage.
+        """
+        return cls._hash(source.expanduser().resolve(strict=True))
+
     @staticmethod
     def _hash(source: Path) -> str:
         digest = hashlib.sha256()

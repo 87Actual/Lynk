@@ -92,6 +92,28 @@ class PostgresDocumentCatalog:
                      chunk.document_version, chunk.start_offset, chunk.end_offset),
                 )
 
+    def find_by_hash(self, content_hash: str, collection_name: str = "private_context") -> dict[str, str] | None:
+        """Return the document with this content hash in the collection, if any.
+
+        Mirrors the schema's UNIQUE (collection_id, content_hash) rule, so a
+        duplicate is reported instead of failing on that constraint.
+        """
+        try:
+            import psycopg
+        except ImportError as exc:  # pragma: no cover - dependency contract
+            raise RuntimeError("PostgreSQL storage requires psycopg; install project dependencies") from exc
+        with (
+            psycopg.connect(self.database_url) as connection,
+            connection.cursor(row_factory=psycopg.rows.dict_row) as cursor,
+        ):
+            cursor.execute(
+                """SELECT d.id::text, d.original_name, d.content_hash, d.extraction_status,
+                d.ingested_at::text FROM documents d JOIN collections c ON c.id = d.collection_id
+                WHERE c.name = %s AND d.content_hash = %s LIMIT 1""",
+                (collection_name, content_hash),
+            )
+            return cursor.fetchone()
+
     def list_documents(self) -> list[dict[str, str]]:
         """Return safe, catalog-level document details without content text."""
         try:

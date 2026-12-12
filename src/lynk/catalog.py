@@ -31,6 +31,16 @@ class DocumentCatalog:
                 [(document.document_id, page.number, page.text, page.needs_ocr) for page in document.pages],
             )
 
+    def find_by_hash(self, content_hash: str) -> dict[str, str] | None:
+        """Return the document already stored with this content hash, if any."""
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT id, original_name, content_hash, extraction_status, ingested_at FROM documents "
+                "WHERE content_hash = ? ORDER BY ingested_at LIMIT 1",
+                (content_hash,),
+            ).fetchone()
+        return dict(row) if row else None
+
     def list_documents(self) -> list[dict[str, str]]:
         with self._connect() as connection:
             rows = connection.execute(
