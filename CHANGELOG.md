@@ -5,6 +5,12 @@ notes belong in `docs/build-log.md`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Duplicate documents are now refused in both storage modes. The file is
+  fingerprinted before anything is copied, so a duplicate no longer creates a
+  second SQLite record, a PostgreSQL constraint crash, or an orphaned raw copy.
+
 ### Added
 
 - Local document ingestion for text, Markdown, and PDFs.

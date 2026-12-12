@@ -7,3 +7,6 @@ __pycache__/
 .env
 data/
 *.sqlite3
+
+# Generated code-map output (an archived copy is kept in docs/archive/)
+/graphify-out/

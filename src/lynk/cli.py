@@ -57,11 +57,23 @@ def main() -> None:
         if not args.choose and args.path is None:
             parser.error("path is required unless --choose is used")
         source_path = choose_document_path() if args.choose else args.path
+        catalog = (
+            PostgresDocumentCatalog.from_environment()
+            if args.storage == "postgres"
+            else DocumentCatalog(args.data_dir / "lynk.sqlite3")
+        )
+        existing = catalog.find_by_hash(DocumentIngestor.fingerprint(source_path))
+        if existing:
+            print(
+                f"Already ingested: {Path(source_path).name} has the same content as "
+                f"{existing['original_name']} ({existing['id']}). Nothing was copied."
+            )
+            return
         document = DocumentIngestor(args.data_dir, OCRmyPDFEngine() if args.ocr else None).ingest(source_path)
         if args.storage == "postgres":
-            PostgresDocumentCatalog.from_environment().add(document, principal_id=args.principal)
+            catalog.add(document, principal_id=args.principal)
         else:
-            DocumentCatalog(args.data_dir / "lynk.sqlite3").add(document)
+            catalog.add(document)
         print(f"Ingested {document.original_name}: {document.document_id} ({document.extraction_status})")
         return
     if args.command == "models":
